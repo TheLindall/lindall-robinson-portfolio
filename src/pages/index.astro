@@ -1,64 +1,53 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { getCollection } from 'astro:content';
-
-const portfolioEntries = await getCollection('portfolio');
-const zineEntries = await getCollection('zines');
-
-const latestProject = portfolioEntries
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
-
-const latestZine = zineEntries
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
 ---
-<BaseLayout title="Lindall Robinson">
-  <style is:global>
-    body, .site-nav { background: var(--blue); }
-    .nav-name, .nav-links a { color: #fff; }
-    .nav-links .nav-projects:hover { outline: 2px solid #fff; }
-    #main-content {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: calc(100vh - var(--nav-height));
-      overflow: hidden;
-    }
-    .landing-section .portfolio-card {
-      aspect-ratio: 3/4;
-    }
-  </style>
-  <div class="landing-section">
-    {latestProject ? (
-      <a href={`/portfolio/${latestProject.slug}`} class="portfolio-card">
-        <img src={latestProject.data.heroImage} alt={latestProject.data.title} loading="eager" />
-        <div class="portfolio-card__info">
-          <h2 class="portfolio-card__title">{latestProject.data.title}</h2>
-        </div>
-        <span class="portfolio-card__year annotation">{latestProject.data.date.getUTCMonth() + 1}'{latestProject.data.date.getUTCFullYear().toString().slice(-2)}</span>
-      </a>
-    ) : (
-      <div class="landing-empty">No projects yet.</div>
-    )}
-
-    {latestZine ? (
-      <a
-        href={`/zines/${latestZine.slug}`}
-        class="zine-card"
-        style={`background-color: ${latestZine.data.coverColor}`}
-      >
-        <div class="zine-card__cover">
-          <img src={latestZine.data.coverImage} alt={latestZine.data.title} loading="eager" />
-        </div>
-        <div class="zine-card__meta">
-          <h2 class="zine-card__title">{latestZine.data.title}</h2>
-          <p class="zine-card__date annotation">
-            {latestZine.data.date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short' }).toLowerCase()}
-          </p>
-        </div>
-      </a>
-    ) : (
-      <div class="landing-empty">No zines yet.</div>
-    )}
-  </div>
-</BaseLayout>
-
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lindall Robinson</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 100%;
+        height: 100%;
+      }
+      body {
+        background-image: url('/space.gif');
+        background-repeat: repeat;
+        background-size: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+      }
+      .banner {
+        display: flex;
+        justify-content: center;
+        flex: 1;
+        align-items: center;
+      }
+      .banner img {
+        max-width: 90vw;
+      }
+      .cat {
+        position: fixed;
+        bottom: 0;
+        left: 72px;
+      }
+      .cat img {
+        max-height: 40vh;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="banner">
+      <img src="/underconstruciton.gif" alt="Under Construction" />
+    </div>
+    <div class="cat">
+      <img src="/cat1.gif" alt="cat" />
+    </div>
+  </body>
+</html>
