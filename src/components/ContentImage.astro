@@ -1,0 +1,12 @@
+---
+interface Props {
+  src: string;
+  alt?: string;
+  title?: string;
+}
+const { src, alt = '', title } = Astro.props;
+---
+<figure class="content-image">
+  <img src={src} alt={alt} data-lightbox />
+  {title && <figcaption class="annotation">{title}</figcaption>}
+</figure>

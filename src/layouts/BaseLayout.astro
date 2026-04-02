@@ -1,0 +1,91 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  bodyStyle?: string;
+}
+
+const { title = 'Lindall Robinson', description = 'Design Technologist — hardware-software interfaces and film photography.', bodyStyle } = Astro.props;
+
+const currentPath = Astro.url.pathname;
+const isActive = (path: string) => {
+  if (path === '/') return currentPath === '/';
+  return currentPath.startsWith(path);
+};
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content={description} />
+  <title>{title === 'Lindall Robinson' ? title : `${title} — Lindall Robinson`}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body style={bodyStyle}>
+  <nav class="site-nav" role="navigation" aria-label="Main navigation">
+    <div class="site-nav__inner">
+      <a href="/" class:list={['nav-name', { active: isActive('/') }]}>Lindall Robinson</a>
+      <ul class="nav-links" role="list">
+        <li><a href="/portfolio" class:list={['nav-projects', { active: isActive('/portfolio') }]}>Projects</a></li>
+        <li><a href="/zines" class:list={['nav-zines', { active: isActive('/zines') }]}>Photo Zines</a></li>
+        <li><a href="/me" class:list={['nav-me', { active: isActive('/me') }]}>Me</a></li>
+        <li><a href="/archive" class:list={['nav-archive', { active: isActive('/archive') }]}>Archive</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main-content">
+    <slot />
+  </main>
+
+  <script>
+    let lastY = 0;
+    const nav = document.querySelector('.site-nav');
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY;
+      if (y > lastY && y > 80) {
+        nav?.classList.add('nav-hidden');
+      } else {
+        nav?.classList.remove('nav-hidden');
+      }
+      lastY = y;
+    }, { passive: true });
+  </script>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <span class="lightbox__close" id="lightbox-close" aria-label="Close">&#x2715;</span>
+    <img class="lightbox__img" id="lightbox-img" src="" alt="" />
+  </div>
+
+  <script>
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement;
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    function open(src: string, alt: string) {
+      lightboxImg!.src = src;
+      lightboxImg!.alt = alt;
+      lightbox!.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function close() {
+      lightbox!.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    if (window.innerWidth > 600) {
+      document.querySelectorAll<HTMLImageElement>('img[data-lightbox]').forEach(img => {
+        img.addEventListener('click', () => open(img.src, img.alt));
+      });
+    }
+
+    lightboxClose!.addEventListener('click', close);
+    lightbox!.addEventListener('click', e => { if (e.target === lightbox) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  </script>
+</body>
+</html>

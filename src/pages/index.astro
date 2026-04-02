@@ -1,27 +1,64 @@
 ---
-title: "Lindall Robinson"
----
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{title}</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { 
-      font-family: system-ui, sans-serif;
-      background: #fafafa;
-      min-height: 100vh;
+const portfolioEntries = await getCollection('portfolio');
+const zineEntries = await getCollection('zines');
+
+const latestProject = portfolioEntries
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
+
+const latestZine = zineEntries
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())[0];
+---
+<BaseLayout title="Lindall Robinson">
+  <style is:global>
+    body, .site-nav { background: var(--blue); }
+    .nav-name, .nav-links a { color: #fff; }
+    .nav-links .nav-projects:hover { outline: 2px solid #fff; }
+    #main-content {
       display: flex;
       align-items: center;
       justify-content: center;
+      height: calc(100vh - var(--nav-height));
+      overflow: hidden;
     }
-    h1 { font-size: 4rem; font-weight: 700; }
+    .landing-section .portfolio-card {
+      aspect-ratio: 3/4;
+    }
   </style>
-</head>
-<body>
-  <h1>Lindall Robinson</h1>
-</body>
-</html>
+  <div class="landing-section">
+    {latestProject ? (
+      <a href={`/portfolio/${latestProject.slug}`} class="portfolio-card">
+        <img src={latestProject.data.heroImage} alt={latestProject.data.title} loading="eager" />
+        <div class="portfolio-card__info">
+          <h2 class="portfolio-card__title">{latestProject.data.title}</h2>
+        </div>
+        <span class="portfolio-card__year annotation">{latestProject.data.date.getUTCMonth() + 1}'{latestProject.data.date.getUTCFullYear().toString().slice(-2)}</span>
+      </a>
+    ) : (
+      <div class="landing-empty">No projects yet.</div>
+    )}
+
+    {latestZine ? (
+      <a
+        href={`/zines/${latestZine.slug}`}
+        class="zine-card"
+        style={`background-color: ${latestZine.data.coverColor}`}
+      >
+        <div class="zine-card__cover">
+          <img src={latestZine.data.coverImage} alt={latestZine.data.title} loading="eager" />
+        </div>
+        <div class="zine-card__meta">
+          <h2 class="zine-card__title">{latestZine.data.title}</h2>
+          <p class="zine-card__date annotation">
+            {latestZine.data.date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short' }).toLowerCase()}
+          </p>
+        </div>
+      </a>
+    ) : (
+      <div class="landing-empty">No zines yet.</div>
+    )}
+  </div>
+</BaseLayout>
+

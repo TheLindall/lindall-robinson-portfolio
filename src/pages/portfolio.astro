@@ -1,0 +1,148 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const entries = await getCollection('portfolio');
+const sorted = entries.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const allTags = [...new Set(sorted.flatMap(e => e.data.tags))].sort();
+const years = [...new Set(sorted.map(e => e.data.date.getFullYear()))].sort((a, b) => b - a);
+---
+<BaseLayout title="Portfolio">
+  <style is:global>
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .portfolio-card img {
+      animation: fadeIn 0.3s ease forwards;
+    }
+  </style>
+  <div class="page">
+    <div class="zines-layout">
+      <!-- Sidebar -->
+      <aside class="finder-tree" aria-label="Filter projects">
+        <div class="finder-tree__section" style="display: none">
+          <p class="finder-tree__heading">Year</p>
+          <ul role="list">
+            <li>
+              <div
+                class="finder-year active"
+                data-year="all"
+                role="button"
+                tabindex="0"
+                aria-pressed="true"
+              >
+                <span class="finder-year__arrow">v</span>
+                All
+              </div>
+            </li>
+            {years.map(year => (
+              <li>
+                <div
+                  class="finder-year"
+                  data-year={String(year)}
+                  role="button"
+                  tabindex="0"
+                  aria-pressed="false"
+                >
+                  <span class="finder-year__arrow">></span>
+                  {year}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {allTags.length > 0 && (
+          <details class="finder-tree__section tag-section" open>
+            <summary class="finder-tree__heading">Tags</summary>
+            <div class="tag-filters" role="group" aria-label="Filter by tag">
+              {allTags.map(tag => (
+                <label class="tag-filter-label">
+                  <input type="checkbox" class="tag-checkbox" value={tag} />
+                  {tag}
+                </label>
+              ))}
+            </div>
+          </details>
+        )}
+      </aside>
+
+      <!-- Grid -->
+      {sorted.length > 0 ? (
+        <div class="grid-3" id="portfolio-grid">
+          {sorted.map(entry => (
+            <a
+              href={`/portfolio/${entry.slug}`}
+              class="portfolio-card"
+              data-year={String(entry.data.date.getFullYear())}
+              data-tags={entry.data.tags.join(',')}
+            >
+              <img
+                src={entry.data.heroImage}
+                alt={entry.data.title}
+                loading="lazy"
+              />
+              <div class="portfolio-card__info">
+                <h2 class="portfolio-card__title">{entry.data.title}</h2>
+              </div>
+              <span class="portfolio-card__year annotation">{entry.data.date.getUTCMonth() + 1}'{entry.data.date.getUTCFullYear().toString().slice(-2)}</span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p style="color: var(--muted)">No projects yet.</p>
+      )}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  if (window.innerWidth <= 600) {
+    document.querySelector('.tag-section')?.removeAttribute('open');
+  }
+
+  const grid = document.getElementById('portfolio-grid');
+  const yearBtns = document.querySelectorAll<HTMLElement>('.finder-year');
+  const tagBoxes = document.querySelectorAll<HTMLInputElement>('.tag-checkbox');
+
+  function filterProjects() {
+    if (!grid) return;
+
+    const activeYear = document.querySelector<HTMLElement>('.finder-year.active')?.dataset.year ?? 'all';
+    const checkedTags = [...tagBoxes].filter(cb => cb.checked).map(cb => cb.value);
+
+    grid.querySelectorAll<HTMLElement>('.portfolio-card').forEach(card => {
+      const cardYear = card.dataset.year ?? '';
+      const cardTags = card.dataset.tags?.split(',').filter(Boolean) ?? [];
+
+      const yearMatch = activeYear === 'all' || cardYear === activeYear;
+      const tagMatch = checkedTags.length === 0 || checkedTags.some(t => cardTags.includes(t));
+
+      card.style.display = yearMatch && tagMatch ? '' : 'none';
+    });
+  }
+
+  yearBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      yearBtns.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+        const arrow = b.querySelector('.finder-year__arrow');
+        if (arrow) arrow.innerHTML = '>';
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+      const arrow = btn.querySelector('.finder-year__arrow');
+      if (arrow) arrow.innerHTML = 'v';
+      filterProjects();
+    });
+
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+    });
+  });
+
+  tagBoxes.forEach(cb => cb.addEventListener('change', filterProjects));
+</script>

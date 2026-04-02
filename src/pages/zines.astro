@@ -1,0 +1,150 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const entries = await getCollection('zines');
+const sorted = entries.sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const years = [...new Set(sorted.map(e => e.data.date.getFullYear()))].sort((a, b) => b - a);
+
+const metaFilters: { label: string; key: keyof typeof sorted[0]['data']; values: string[] }[] = [
+  { label: 'Camera', key: 'camera', values: [...new Set(sorted.map(e => e.data.camera).filter(Boolean) as string[])].sort() },
+  { label: 'Format', key: 'format', values: [...new Set(sorted.map(e => e.data.format).filter(Boolean) as string[])].sort() },
+  { label: 'Film',   key: 'film',   values: [...new Set(sorted.map(e => e.data.film).filter(Boolean) as string[])].sort() },
+  { label: 'Lens',   key: 'lens',   values: [...new Set(sorted.map(e => e.data.lens).filter(Boolean) as string[])].sort() },
+].filter(f => f.values.length > 0);
+---
+<BaseLayout title="Zines">
+  <div class="page">
+    <div class="zines-layout">
+      <!-- Finder sidebar -->
+      <aside class="finder-tree" aria-label="Filter zines">
+        <div class="finder-tree__section" style="display: none">
+          <p class="finder-tree__heading">Year</p>
+          <ul role="list">
+            <li>
+              <div
+                class="finder-year active"
+                data-year="all"
+                role="button"
+                tabindex="0"
+                aria-pressed="true"
+              >
+                <span class="finder-year__arrow">v</span>
+                All
+              </div>
+            </li>
+            {years.map(year => (
+              <li>
+                <div
+                  class="finder-year"
+                  data-year={String(year)}
+                  role="button"
+                  tabindex="0"
+                  aria-pressed="false"
+                >
+                  <span class="finder-year__arrow">></span>
+                  {year}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {metaFilters.map(filter => (
+          <details class="finder-tree__section tag-section" open>
+            <summary class="finder-tree__heading">{filter.label}</summary>
+            <div class="tag-filters" role="group" aria-label={`Filter by ${filter.label}`}>
+              {filter.values.map(val => (
+                <label class="tag-filter-label">
+                  <input type="checkbox" class="tag-checkbox" value={val} />
+                  {val}
+                </label>
+              ))}
+            </div>
+          </details>
+        ))}
+      </aside>
+
+      <!-- Grid -->
+      {sorted.length > 0 ? (
+        <div class="grid-3" id="zines-grid">
+          {sorted.map(entry => (
+            <a
+              href={`/zines/${entry.slug}`}
+              class="zine-card"
+              data-year={String(entry.data.date.getFullYear())}
+              data-tags={[entry.data.camera, entry.data.format, entry.data.film, entry.data.lens].filter(Boolean).join(',')}
+              style={`background-color: ${entry.data.coverColor}`}
+            >
+              <div class="zine-card__cover">
+                <img
+                  src={entry.data.coverImage}
+                  alt={entry.data.title}
+                  loading="lazy"
+                />
+              </div>
+              <div class="zine-card__meta">
+                <h2 class="zine-card__title">{entry.data.title}</h2>
+                <p class="zine-card__date annotation">
+                  {entry.data.date.toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short' }).toLowerCase()}
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p style="color: var(--muted)">No zines yet.</p>
+      )}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  if (window.innerWidth <= 600) {
+    document.querySelectorAll('.tag-section').forEach(el => el.removeAttribute('open'));
+  }
+
+  const grid = document.getElementById('zines-grid');
+  const yearBtns = document.querySelectorAll<HTMLElement>('.finder-year');
+  const tagBoxes = document.querySelectorAll<HTMLInputElement>('.tag-checkbox');
+
+  function filterZines() {
+    if (!grid) return;
+
+    const activeYear = document.querySelector<HTMLElement>('.finder-year.active')?.dataset.year ?? 'all';
+    const checkedTags = [...tagBoxes].filter(cb => cb.checked).map(cb => cb.value);
+
+    grid.querySelectorAll<HTMLElement>('.zine-card').forEach(card => {
+      const cardYear = card.dataset.year ?? '';
+      const cardTags = card.dataset.tags?.split(',').filter(Boolean) ?? [];
+
+      const yearMatch = activeYear === 'all' || cardYear === activeYear;
+      const tagMatch = checkedTags.length === 0 || checkedTags.some(t => cardTags.includes(t));
+
+      card.style.display = yearMatch && tagMatch ? '' : 'none';
+    });
+  }
+
+  yearBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      yearBtns.forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+        const arrow = b.querySelector('.finder-year__arrow');
+        if (arrow) arrow.innerHTML = '>';
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+      const arrow = btn.querySelector('.finder-year__arrow');
+      if (arrow) arrow.innerHTML = 'v';
+      filterZines();
+    });
+
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
+    });
+  });
+
+  tagBoxes.forEach(cb => cb.addEventListener('change', filterZines));
+</script>

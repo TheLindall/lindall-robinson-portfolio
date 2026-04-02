@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContentImage from '../../components/ContentImage.astro';
+import ImageGrid from '../../components/ImageGrid.astro';
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('zines');
+  return entries.map(entry => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await entry.render();
+
+const dateFormatted = entry.data.date.toLocaleDateString('en-US', { timeZone: 'UTC',
+  year: 'numeric', month: 'long',
+});
+---
+<BaseLayout title={entry.data.title}>
+  <div class="page">
+    <header class="post-header">
+      <h1 class="post-header__title zine-title">{entry.data.title}</h1>
+      {entry.data.subtitle && <p class="zine-subtitle" style="font-size: 18px;">{entry.data.subtitle}</p>}
+      <div class="post-header__meta zine-annotation">
+        <span class="post-header__date">{dateFormatted}</span>
+      </div>
+    </header>
+
+    {[entry.data.camera, entry.data.format, entry.data.film, entry.data.lens].filter(Boolean).length > 0 && (
+      <div class="zine-meta-block" style={`border-left-color: ${entry.data.coverColor};`}>
+        {entry.data.camera && <div><strong>Camera</strong> {entry.data.camera}</div>}
+        {entry.data.format && <div><strong>Format</strong> {entry.data.format}</div>}
+        {entry.data.film && <div><strong>Film</strong> {entry.data.film}</div>}
+        {entry.data.lens && <div><strong>Lens</strong> {entry.data.lens}</div>}
+      </div>
+    )}
+
+    <div class={`prose zine-prose${entry.data.imageBorder ? ' zine-prose--bordered' : ''}`}>
+      <Content components={{ img: ContentImage, ImageGrid }} />
+    </div>
+
+    <p style="margin-top: var(--space-lg);">
+      <a href="/zines" style="font-size: var(--text-secondary); color: var(--muted); text-decoration: underline; text-underline-offset: 3px;">&larr; All zines</a>
+    </p>
+  </div>
+</BaseLayout>
